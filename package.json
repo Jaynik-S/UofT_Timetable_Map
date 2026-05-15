@@ -5,13 +5,16 @@
   "type": "module",
   "scripts": {
     "scrape:ttb": "tsx scripts/scrape-ttb.ts",
+    "scrape:ttb:api": "tsx scripts/scrape-ttb-api.ts",
     "playwright:install": "playwright install chromium",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "test": "vitest run --pool=threads"
   },
   "devDependencies": {
     "@types/node": "latest",
     "playwright": "latest",
     "tsx": "latest",
-    "typescript": "latest"
+    "typescript": "latest",
+    "vitest": "latest"
   }
 }

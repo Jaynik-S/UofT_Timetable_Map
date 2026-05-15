@@ -14,7 +14,10 @@ type ResponseSummary = {
   contentType: string;
   topLevelKeys: string[];
   matchedStrings: string[];
+  requestPostData?: string;
+  requestPostDataJson?: unknown;
   jsonParseError?: string;
+  requestPostDataParseError?: string;
 };
 
 type CandidateResponse = ResponseSummary & {
@@ -99,6 +102,30 @@ function getMatchedStrings(json: unknown): string[] {
   return DISCOVERY_STRINGS.filter((needle) => serialized.includes(needle));
 }
 
+function getRequestPostData(response: Response): {
+  requestPostData?: string;
+  requestPostDataJson?: unknown;
+  requestPostDataParseError?: string;
+} {
+  const requestPostData = response.request().postData() ?? undefined;
+
+  if (!requestPostData) {
+    return {};
+  }
+
+  try {
+    return {
+      requestPostData,
+      requestPostDataJson: JSON.parse(requestPostData) as unknown
+    };
+  } catch (error) {
+    return {
+      requestPostData,
+      requestPostDataParseError: toErrorMessage(error)
+    };
+  }
+}
+
 async function writeJson(filePath: string, value: unknown): Promise<void> {
   await writeFile(filePath, `${JSON.stringify(value, null, 2)}\n`, "utf8");
 }
@@ -109,13 +136,15 @@ async function inspectResponse(
   candidates: CandidateResponse[]
 ): Promise<void> {
   const contentType = response.headers()["content-type"] ?? "";
+  const requestPostData = getRequestPostData(response);
   const summary: ResponseSummary = {
     url: response.url(),
     method: response.request().method(),
     status: response.status(),
     contentType,
     topLevelKeys: [],
-    matchedStrings: []
+    matchedStrings: [],
+    ...requestPostData
   };
 
   if (!isJsonContentType(contentType)) {
