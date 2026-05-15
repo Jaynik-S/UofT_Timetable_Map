@@ -1,6 +1,6 @@
 export type DayName = "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday";
 
-export type TermName = "Fall" | "Winter" | "Summer";
+export type TermName = "Fall" | "Winter" | "Summer" | "Year";
 
 export type LectureMeeting = {
   courseCode: string;
@@ -62,6 +62,35 @@ export type TimetableMetadata = {
   meetingsWithEmptyRoomNumber: number;
   pagesFetched?: number;
   maxPagesReached?: boolean;
+};
+
+export type TimetableMetadataResponse = TimetableMetadata & {
+  roomLevelAvailable: boolean;
+};
+
+export type BuildingSummary = {
+  buildingCode: string;
+  lectureCount: number;
+};
+
+export type ScheduleFilter = {
+  academicSession?: string;
+  term?: TermName;
+  courseSessionCode?: string;
+  buildingCode?: string;
+  roomNumber?: string;
+};
+
+export type LaidOutLecture = {
+  lecture: LectureMeeting;
+  overlapColumn: number;
+  overlapColumnCount: number;
+  topPercent: number;
+  heightPercent: number;
+  leftPercent: number;
+  widthPercent: number;
+  startsBeforeVisibleRange: boolean;
+  endsAfterVisibleRange: boolean;
 };
 
 export type CurrentTimetableFile = {

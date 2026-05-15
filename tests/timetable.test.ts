@@ -2,7 +2,10 @@ import { describe, expect, test } from "vitest";
 import { formatMinutes, millisOfDayToTime } from "../src/lib/timetable/time";
 import { buildLocation, inferTermFromSessionCode } from "../src/lib/timetable/location";
 import { normalizeTtbCourse } from "../src/lib/timetable/normalizeTtbCourse";
-import type { RawTtbCourse } from "../src/lib/timetable/types";
+import { filterSchedule } from "../src/lib/timetable/filterSchedule";
+import { layoutOverlappingLectures } from "../src/lib/timetable/overlapLayout";
+import { getCourseColor } from "../src/lib/timetable/colors";
+import type { LectureMeeting, RawTtbCourse } from "../src/lib/timetable/types";
 
 const baseCourse: RawTtbCourse = {
   code: "ACT240H1",
@@ -64,6 +67,7 @@ describe("location helpers", () => {
   test("infers summer sub-terms from session code suffixes", () => {
     expect(inferTermFromSessionCode("20265F")).toBe("Fall");
     expect(inferTermFromSessionCode("20265S")).toBe("Winter");
+    expect(inferTermFromSessionCode("20269Y")).toBe("Year");
     expect(inferTermFromSessionCode("20265")).toBe("Summer");
   });
 });
@@ -194,5 +198,97 @@ describe("normalizeTtbCourse", () => {
       "invalid day",
       "non-in-person section"
     ]);
+  });
+});
+
+const baseLecture: LectureMeeting = {
+  courseCode: "ACT240",
+  courseSessionCode: "F",
+  fullCourseCode: "ACT240H1",
+  courseTitle: "Mathematics of Investment & Credit",
+  lectureSection: "LEC0101",
+  professorName: "Hassan Abdelrahman",
+  day: "Monday",
+  startTime: "15:00",
+  endTime: "17:00",
+  startMinutes: 900,
+  endMinutes: 1020,
+  location: "MP",
+  buildingCode: "MP",
+  roomNumber: "",
+  buildingName: null,
+  sessionCode: "20265F",
+  term: "Fall",
+  facultyDivision: "Faculty of Arts and Science",
+  academicSession: "Summer 2026",
+  warnings: []
+};
+
+describe("filterSchedule", () => {
+  test("filters by term while including year-long records for fall and winter", () => {
+    const lectures: LectureMeeting[] = [
+      baseLecture,
+      { ...baseLecture, fullCourseCode: "BIO120H1", courseCode: "BIO120", courseSessionCode: "S", term: "Winter" },
+      { ...baseLecture, fullCourseCode: "CHM135Y1", courseCode: "CHM135", courseSessionCode: "Y", term: "Year" },
+      { ...baseLecture, fullCourseCode: "CSC108H1", courseCode: "CSC108", courseSessionCode: "F", term: "Summer" }
+    ];
+
+    expect(filterSchedule(lectures, { term: "Fall" }).map((lecture) => lecture.fullCourseCode)).toEqual([
+      "ACT240H1",
+      "CHM135Y1"
+    ]);
+    expect(filterSchedule(lectures, { term: "Winter" }).map((lecture) => lecture.fullCourseCode)).toEqual([
+      "BIO120H1",
+      "CHM135Y1"
+    ]);
+    expect(filterSchedule(lectures, { term: "Summer" }).map((lecture) => lecture.fullCourseCode)).toEqual([
+      "CSC108H1"
+    ]);
+  });
+
+  test("filters by building, course session code, and optional room number", () => {
+    const lectures: LectureMeeting[] = [
+      { ...baseLecture, buildingCode: "MP", roomNumber: "203", courseSessionCode: "F" },
+      { ...baseLecture, fullCourseCode: "BIO120H1", buildingCode: "MS", roomNumber: "2158", courseSessionCode: "F" },
+      { ...baseLecture, fullCourseCode: "CHM135H1", buildingCode: "MP", roomNumber: "315", courseSessionCode: "S" }
+    ];
+
+    expect(filterSchedule(lectures, { buildingCode: "MP", courseSessionCode: "All" })).toHaveLength(2);
+    expect(filterSchedule(lectures, { buildingCode: "MP", courseSessionCode: "F" })).toHaveLength(1);
+    expect(filterSchedule(lectures, { buildingCode: "MP", roomNumber: "315" }).map((lecture) => lecture.fullCourseCode)).toEqual([
+      "CHM135H1"
+    ]);
+  });
+});
+
+describe("overlap layout", () => {
+  test("splits overlapping lectures into horizontal columns", () => {
+    const lectures: LectureMeeting[] = [
+      { ...baseLecture, fullCourseCode: "A", startMinutes: 540, endMinutes: 660 },
+      { ...baseLecture, fullCourseCode: "B", startMinutes: 600, endMinutes: 720 },
+      { ...baseLecture, fullCourseCode: "C", startMinutes: 720, endMinutes: 780 }
+    ];
+
+    const layout = layoutOverlappingLectures(lectures);
+
+    expect(layout.map((item) => ({
+      id: item.lecture.fullCourseCode,
+      column: item.overlapColumn,
+      columns: item.overlapColumnCount,
+      left: item.leftPercent,
+      width: item.widthPercent
+    }))).toEqual([
+      { id: "A", column: 0, columns: 2, left: 0, width: 50 },
+      { id: "B", column: 1, columns: 2, left: 50, width: 50 },
+      { id: "C", column: 0, columns: 1, left: 0, width: 100 }
+    ]);
+  });
+});
+
+describe("course colors", () => {
+  test("generates deterministic accessible color tokens", () => {
+    expect(getCourseColor("ACT240H1")).toEqual(getCourseColor("ACT240H1"));
+    expect(getCourseColor("ACT240H1")).not.toEqual(getCourseColor("BIO120H1"));
+    expect(getCourseColor("ACT240H1").background).toMatch(/^hsl\(/);
   });
 });

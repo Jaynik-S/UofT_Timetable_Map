@@ -4,15 +4,28 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
     "scrape:ttb": "tsx scripts/scrape-ttb.ts",
     "scrape:ttb:api": "tsx scripts/scrape-ttb-api.ts",
     "playwright:install": "playwright install chromium",
     "check": "tsc --noEmit",
     "test": "vitest run --pool=threads"
   },
+  "dependencies": {
+    "next": "latest",
+    "react": "latest",
+    "react-dom": "latest"
+  },
   "devDependencies": {
+    "@tailwindcss/postcss": "latest",
     "@types/node": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
     "playwright": "latest",
+    "postcss": "latest",
+    "tailwindcss": "latest",
     "tsx": "latest",
     "typescript": "latest",
     "vitest": "latest"

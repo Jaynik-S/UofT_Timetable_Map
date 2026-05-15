@@ -38,6 +38,10 @@ export function inferTermFromSessionCode(sessionCode: string | null | undefined)
     return "Winter";
   }
 
+  if (suffix === "Y") {
+    return "Year";
+  }
+
   return "Summer";
 }
 
